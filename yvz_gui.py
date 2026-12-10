@@ -134,6 +134,8 @@ class RoundedButton(tk.Canvas):
 
     def _draw(self, pressed=False):
         self.delete('all')
+        if getattr(self, '_glass_corner', None) is not None:
+            self.create_image(0, 0, image=self._glass_corner, anchor='nw')
         w = max(self.winfo_width(), 1)
         h = max(self.winfo_height(), 1)
         fill = _lerp_hex(self.fill, self.hover, self._hover_progress)
@@ -587,7 +589,7 @@ class App(tk.Tk):
         try:
             # Update controls stay on their own dedicated header row.
             # Never re-pack them during resize: this keeps refresh beside status.
-            self.grid_columnconfigure(0, weight=1, minsize=190 if compact else 245)
+            self.grid_columnconfigure(0, weight=1, minsize=225 if compact else 275)
             self.grid_columnconfigure(1, weight=2, minsize=310 if compact else 390)
             self.header_frame.grid_configure(padx=side_pad)
             self.left_frame.grid_configure(padx=(side_pad, gap), pady=(0, bottom_pad))
@@ -708,7 +710,7 @@ class App(tk.Tk):
 
         # Header
         top = tk.Frame(self, bg=BG)
-        self.grid_columnconfigure(0, weight=1, minsize=245)
+        self.grid_columnconfigure(0, weight=1, minsize=275)
         self.grid_columnconfigure(1, weight=2, minsize=390)
         self.grid_rowconfigure(0, weight=0)
         self.grid_rowconfigure(1, weight=1)
@@ -932,7 +934,8 @@ class App(tk.Tk):
                 return
             w, h = max(1, self.winfo_width()), max(1, self.winfo_height())
             wall = ImageOps.fit(artwork, (w, h), method=Image.Resampling.LANCZOS)
-            wall = Image.blend(wall, Image.new('RGB', (w, h), '#080808'), 0.48)
+            wall = Image.blend(wall, Image.new('RGB', (w, h), '#080808'), 0.40)
+            self._glass_wall = wall
             for frame in frames:
                 if not frame.winfo_exists() or frame.winfo_width() < 3 or frame.winfo_height() < 3:
                     continue
@@ -948,6 +951,17 @@ class App(tk.Tk):
                     label.lower()
                 label.configure(image=photo)
                 label._glass_photo = photo
+                for child in frame.winfo_children():
+                    if child is label or not isinstance(child, (tk.Label, tk.Text, RoundedButton)):
+                        continue
+                    cx = child.winfo_rootx() - self.winfo_rootx()
+                    cy = child.winfo_rooty() - self.winfo_rooty()
+                    region = wall.crop((cx, cy, cx + max(1, child.winfo_width()), cy + max(1, child.winfo_height())))
+                    rgb = region.resize((1, 1), Image.Resampling.BOX).getpixel((0, 0))
+                    child.configure(bg='#%02x%02x%02x' % rgb)
+                    if isinstance(child, RoundedButton):
+                        child._glass_corner = ImageTk.PhotoImage(region)
+                        child._draw()
         def schedule(event=None):
             if pending[0] is not None:
                 self.after_cancel(pending[0])
@@ -1996,7 +2010,10 @@ class YVZSplash(tk.Tk):
         import random
         self.overrideredirect(True)
         theme = core.load_config().get('theme', 'dark')
-        self.pal = self.PALETTES.get(theme, self.PALETTES['dark'])
+        self.pal = dict(self.PALETTES.get(theme, self.PALETTES['dark']))
+        if theme in NEW_ACCENTS:
+            a, b = NEW_ACCENTS[theme]
+            self.pal.update(accent=a, accent2=b, star=b, sub=b, ring1=a, ring2=b)
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
         self.geometry(f'{self.W}x{self.H}+{(sw - self.W) // 2}+{(sh - self.H) // 2}')
         self.configure(bg=self.pal['top'])
@@ -2010,27 +2027,6 @@ class YVZSplash(tk.Tk):
         self.canvas.pack(fill='both', expand=True)
 
         c, P = self.canvas, self.pal
-        # Show the ASTROWORLD cover in the startup splash when that theme is active.
-        self._astroworld_splash_image = None
-        if theme == 'astroworld':
-            try:
-                self._astroworld_splash_image = tk.PhotoImage(file=str(BASE / 'assets' / 'astroworld_background.png'))
-                c.create_image(self.W / 2, self.H / 2, image=self._astroworld_splash_image, anchor='center')
-                c.create_rectangle(0, 0, self.W, self.H, fill='#030817',
-                                   stipple='gray50', outline='')
-            except (tk.TclError, OSError):
-                self._astroworld_splash_image = None
-        if theme in ('housewife', 'plan_a'):
-            try:
-                splash_file = 'housewife_background.jpg' if theme == 'housewife' else 'plan_a_background.jpg'
-                self._theme_splash_image = Image.open(BASE / 'assets' / splash_file).convert('RGB')
-                self._theme_splash_image.thumbnail((self.W, self.H), Image.Resampling.LANCZOS)
-                self._theme_splash_photo = ImageTk.PhotoImage(self._theme_splash_image)
-                c.create_image(self.W / 2, self.H / 2, image=self._theme_splash_photo, anchor='center')
-                c.create_rectangle(0, 0, self.W, self.H, fill='#100B03' if theme == 'plan_a' else '#170509', stipple='gray50', outline='')
-            except (tk.TclError, OSError, ValueError):
-                self._theme_splash_photo = None
-
         # Rich static background: gradient, soft planetary haze and fine grid accents.
         for i in range(0, self.H, 3):
             c.create_rectangle(0, i, self.W, i + 3, outline='',
@@ -2044,6 +2040,16 @@ class YVZSplash(tk.Tk):
             c.create_line(24, y, self.W - 24, y, fill=_lerp_hex(P['top'], P['ring1'], 0.13), width=1)
         c.create_rectangle(14, 14, self.W - 14, self.H - 14,
                            outline=_lerp_hex(P['top'], P['ring1'], 0.65), width=1)
+
+        if theme in ARTWORK:
+            try:
+                with Image.open(BASE / 'assets' / ARTWORK[theme]) as source:
+                    art = ImageOps.fit(source.convert('RGB'), (self.W, self.H), method=Image.Resampling.LANCZOS)
+                art = Image.blend(art, Image.new('RGB', art.size, '#080808'), 0.48)
+                self._theme_splash_photo = ImageTk.PhotoImage(art)
+                c.create_image(0, 0, image=self._theme_splash_photo, anchor='nw')
+            except (tk.TclError, OSError, ValueError):
+                pass
 
         rnd = random.Random(19)
         self.stars = [[rnd.uniform(24, self.W - 24), rnd.uniform(24, self.H - 24),
