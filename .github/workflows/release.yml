@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths-ignore: ['README.md']
+concurrency:
+  group: yvztools-windows-release
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
