@@ -934,7 +934,8 @@ class App(tk.Tk):
                 return
             w, h = max(1, self.winfo_width()), max(1, self.winfo_height())
             wall = ImageOps.fit(artwork, (w, h), method=Image.Resampling.LANCZOS)
-            wall = Image.blend(wall, Image.new('RGB', (w, h), '#080808'), 0.40)
+            tint = '#35030D' if self.theme_name == 'housewife' else '#080808'
+            wall = Image.blend(wall, Image.new('RGB', (w, h), tint), 0.40)
             self._glass_wall = wall
             for frame in frames:
                 if not frame.winfo_exists() or frame.winfo_width() < 3 or frame.winfo_height() < 3:
@@ -958,7 +959,10 @@ class App(tk.Tk):
                     cy = child.winfo_rooty() - self.winfo_rooty()
                     region = wall.crop((cx, cy, cx + max(1, child.winfo_width()), cy + max(1, child.winfo_height())))
                     rgb = region.resize((1, 1), Image.Resampling.BOX).getpixel((0, 0))
-                    child.configure(bg='#%02x%02x%02x' % rgb)
+                    if self.theme_name == 'housewife' and isinstance(child, (tk.Text, tk.Label)):
+                        child.configure(bg='#350910', fg='#FFF0F3')
+                    else:
+                        child.configure(bg='#%02x%02x%02x' % rgb)
                     if isinstance(child, RoundedButton):
                         child._glass_corner = ImageTk.PhotoImage(region)
                         child._draw()
