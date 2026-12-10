@@ -116,17 +116,11 @@ def main():
     background.save(ASSET_DIR / "astroworld_background.png", optimize=True)
 
     make_ken_carson_background()
-    # HOUSEWIFE artwork is used as the full theme wallpaper and title-bar icon.
-    try:
-        housewife_source = download_image(HOUSEWIFE_URL, "HOUSEWIFE theme artwork")
-        housewife_background = ImageOps.fit(housewife_source, (2560, 1440), method=Image.Resampling.LANCZOS)
-        housewife_background = ImageEnhance.Brightness(housewife_background).enhance(0.72)
-        housewife_background.save(ASSET_DIR / "housewife_background.png", optimize=True)
-        housewife_icon = ImageOps.fit(housewife_source, (512, 512), method=Image.Resampling.LANCZOS)
-        housewife_icon.save(ASSET_DIR / "housewife_icon.png", optimize=True)
-    except RuntimeError as exc:
-        raise RuntimeError("HOUSEWIFE theme artwork could not be downloaded; refusing to build without the requested art.") from exc
-    print("Generated Eve/YVZTools icon, ASTROWORLD, Ken Carson and HOUSEWIFE theme art.")
+    # Validate the committed artwork; never replace it with remote images.
+    for filename in ("housewife_background.jpg", "plan_a_background.jpg"):
+        with Image.open(ASSET_DIR / filename) as artwork:
+            artwork.verify()
+    print("Verified committed HOUSEWIFE and PLAN A artwork.")
 
 
 if __name__ == "__main__":
