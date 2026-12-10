@@ -1,0 +1,31 @@
+{
+  "productName": "YVZTOOLS",
+  "version": "10.0.0",
+  "identifier": "com.yvztools.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev -- --port 1420 --strictPort",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "YVZTOOLS",
+        "width": 1200,
+        "height": 850,
+        "minWidth": 650,
+        "minHeight": 500
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ]
+  }
+}
