@@ -117,7 +117,7 @@ def main():
 
     make_ken_carson_background()
     # Validate the committed artwork; never replace it with remote images.
-    for filename in ("housewife_background.jpg", "plan_a_background.jpg"):
+    for filename in ("housewife_background.jpg", "plan_a_background.jpg", "whole_lotta_red_background.jpg", "love_sick_background.jpg", "dopamine_background.png", "Travis_Scott_-_Utopia.png"):
         with Image.open(ASSET_DIR / filename) as artwork:
             artwork.verify()
     print("Verified committed HOUSEWIFE and PLAN A artwork.")

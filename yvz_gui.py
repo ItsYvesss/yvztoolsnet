@@ -15,7 +15,10 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog, colorchooser
 from pathlib import Path
 import tkinter.font as tkfont
-from PIL import Image, ImageTk, ImageFilter
+from PIL import Image, ImageTk, ImageFilter, ImageOps
+
+ARTWORK = {"whole_lotta_red":"whole_lotta_red_background.jpg","love_sick":"love_sick_background.jpg","dopamine":"dopamine_background.png","utopia":"Travis_Scott_-_Utopia.png","housewife":"housewife_background.jpg","plan_a":"plan_a_background.jpg","astroworld":"astroworld_background.png","yvl":"ken_carson_background.png"}
+NEW_ACCENTS = {"whole_lotta_red":["#C51D35","#FF6879"],"love_sick":["#D64E85","#FFACD0"],"dopamine":["#2463EB","#83B9FF"],"utopia":["#A87948","#E6C49D"]}
 
 APP_NAME = 'YVZTOOLS — NetMath Space'
 from version import APP_VERSION, DISPLAY_VERSION
@@ -59,6 +62,9 @@ class RoundedButton(tk.Canvas):
             fill, hover = ('#D92742', '#F0445E') if theme_name == 'red' else ('#E52E49', '#FF526B')
         elif theme_name == 'plan_a':
             fill, hover, fg = '#D6A83A', '#F2D06B', '#211704'
+        elif theme_name in NEW_ACCENTS:
+            fill, hover = NEW_ACCENTS[theme_name]
+            fg = 'white'
         elif theme_name == 'orange':
             fill, hover = '#F28C28', '#FFAD4D'
         elif theme_name == 'yvl':
@@ -225,6 +231,7 @@ class SpaceBackground(tk.Canvas):
                 BASE / 'assets' / 'astroworld_background.png').convert('RGB')
         except (OSError, ValueError):
             self._astroworld_background_source = None
+        self._album_cache = {}
         self._seed_stars()
         self._bw, self._bh = 900, 650
         self.bind('<Configure>', self._on_resize)
@@ -371,7 +378,18 @@ class SpaceBackground(tk.Canvas):
             except (tk.TclError, OSError, ValueError):
                 self._plan_a_background_scaled = None
                 self._plan_a_background_size = None
-        if theme in ('astroworld', 'yvl', 'housewife', 'plan_a'):
+        if theme in NEW_ACCENTS:
+            try:
+                key = (theme, w, h)
+                if key not in self._album_cache:
+                    with Image.open(BASE / 'assets' / ARTWORK[theme]) as source:
+                        art = ImageOps.fit(source.convert('RGB'), (w, h), method=Image.Resampling.LANCZOS)
+                    art = Image.blend(art, Image.new('RGB', (w, h), '#080808'), 0.18)
+                    self._album_cache = {key: ImageTk.PhotoImage(art)}
+                self.create_image(0, 0, image=self._album_cache[key], anchor='nw')
+            except (OSError, ValueError, tk.TclError):
+                pass
+        if theme in ARTWORK:
             return
 
         # Slow parallax stars. The phase creates a subtle twinkle.
@@ -509,9 +527,15 @@ class App(tk.Tk):
                 'PURPLE':'#A77B25','CYAN':'#F2D06B','GREEN':'#E6BD55','BORDER':'#8C671D'
             }
         }
-        if self.theme_name in ('housewife', 'plan_a'):
+        self.themes.update({
+            'whole_lotta_red': dict(label='WHOLE LOTTA RED', BG='#180508', PANEL='#180508', PANEL2='#180508', TEXT='#FFFFFF', MUTED='#E0DDE0', ACCENT='#C51D35', PURPLE='#C51D35', CYAN='#FF6879', GREEN='#FF6879', BORDER='#C51D35'),
+            'love_sick': dict(label='LOVE SICK', BG='#25101C', PANEL='#25101C', PANEL2='#25101C', TEXT='#FFFFFF', MUTED='#E0DDE0', ACCENT='#D64E85', PURPLE='#D64E85', CYAN='#FFACD0', GREEN='#FFACD0', BORDER='#D64E85'),
+            'dopamine': dict(label='DOPAMINE', BG='#08162D', PANEL='#08162D', PANEL2='#08162D', TEXT='#FFFFFF', MUTED='#E0DDE0', ACCENT='#2463EB', PURPLE='#2463EB', CYAN='#83B9FF', GREEN='#83B9FF', BORDER='#2463EB'),
+            'utopia': dict(label='UTOPIA', BG='#211810', PANEL='#211810', PANEL2='#211810', TEXT='#FFFFFF', MUTED='#E0DDE0', ACCENT='#A87948', PURPLE='#A87948', CYAN='#E6C49D', GREEN='#E6C49D', BORDER='#A87948'),
+        })
+        if self.theme_name in ARTWORK:
             try:
-                title_art = 'housewife_background.jpg' if self.theme_name == 'housewife' else 'plan_a_background.jpg'
+                title_art = ARTWORK[self.theme_name]
                 title_image = Image.open(BASE / 'assets' / title_art).convert('RGB')
                 title_image.thumbnail((64, 64), Image.Resampling.LANCZOS)
                 self._theme_title_icon = ImageTk.PhotoImage(title_image)
@@ -613,6 +637,17 @@ class App(tk.Tk):
             for child in list(self.winfo_children()):
                 child.destroy()
             self._apply_theme_constants()
+            try:
+                if name in ARTWORK:
+                    with Image.open(BASE / 'assets' / ARTWORK[name]) as source:
+                        icon = source.convert('RGB')
+                        icon.thumbnail((64, 64))
+                    self._theme_title_icon = ImageTk.PhotoImage(icon)
+                    self.iconphoto(True, self._theme_title_icon)
+                elif getattr(self, '_window_icon_img', None):
+                    self.iconphoto(True, self._window_icon_img)
+            except (OSError, ValueError, tk.TclError):
+                pass
             self.configure(bg=BG)
             self._build_styles()
             self._build_ui()
@@ -690,6 +725,8 @@ class App(tk.Tk):
                    'PLAN A • GOLD EDITION' if self.theme_name == 'plan_a' else
                    'HOUSEWIFE • CRIMSON EDITION' if self.theme_name == 'housewife' else
                    'NETMATH SPACE  /  DESKTOP CONTROL CENTER')
+        if self.theme_name in NEW_ACCENTS:
+            tagline = self.themes[self.theme_name]['label'] + ' • ALBUM EDITION'
         tk.Label(brand_text, text=tagline, bg=BG, fg=BLUE, font=('Segoe UI Semibold', 8)).pack(anchor='w', pady=(0, 1))
         # Update controls are grouped at the far right of the title row.
         # Put the refresh square AFTER the status card so it is visibly beside it.
@@ -870,7 +907,54 @@ class App(tk.Tk):
         self.log.pack(fill='both', expand=True, padx=12, pady=(0, 5))
         self.log.configure(state='disabled')
 
+        if self.theme_name in ARTWORK:
+            self._install_glass_panels()
         self.write_log(f'{DISPLAY_VERSION} ready • R Start Chrome • C Copy answer • L Answer style • Y Scan • A Solve • 1-4 Presets • T Theme')
+
+    def _install_glass_panels(self):
+        # Tk widgets are opaque: composite the wallpaper into each frame instead.
+        try:
+            with Image.open(BASE / 'assets' / ARTWORK[self.theme_name]) as source:
+                artwork = source.convert('RGB')
+        except (OSError, ValueError):
+            return
+        frames = []
+        def collect(widget):
+            for child in widget.winfo_children():
+                if isinstance(child, tk.Frame):
+                    frames.append(child)
+                    collect(child)
+        collect(self)
+        pending = [None]
+        def paint():
+            pending[0] = None
+            if not self.winfo_exists() or not frames or not frames[0].winfo_exists():
+                return
+            w, h = max(1, self.winfo_width()), max(1, self.winfo_height())
+            wall = ImageOps.fit(artwork, (w, h), method=Image.Resampling.LANCZOS)
+            wall = Image.blend(wall, Image.new('RGB', (w, h), '#080808'), 0.48)
+            for frame in frames:
+                if not frame.winfo_exists() or frame.winfo_width() < 3 or frame.winfo_height() < 3:
+                    continue
+                x = frame.winfo_rootx() - self.winfo_rootx()
+                y = frame.winfo_rooty() - self.winfo_rooty()
+                crop = wall.crop((x, y, x + frame.winfo_width(), y + frame.winfo_height()))
+                photo = ImageTk.PhotoImage(crop)
+                label = getattr(frame, '_glass_label', None)
+                if label is None:
+                    label = tk.Label(frame, bd=0, highlightthickness=0)
+                    frame._glass_label = label
+                    label.place(x=0, y=0, relwidth=1, relheight=1)
+                    label.lower()
+                label.configure(image=photo)
+                label._glass_photo = photo
+        def schedule(event=None):
+            if pending[0] is not None:
+                self.after_cancel(pending[0])
+            pending[0] = self.after(100, paint)
+        for frame in frames:
+            frame.bind('<Configure>', schedule, add='+')
+        schedule()
 
     def write_log(self, text):
         self.log.configure(state='normal')
