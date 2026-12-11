@@ -37,6 +37,7 @@ jobs:
       - name: Generate application icon
         shell: pwsh
         run: |
+          Copy-Item assets/yvztools_logo.png public/yvztools_logo.png -Force
           python -c "from PIL import Image; Image.open('public/yvztools_logo.png').convert('RGBA').resize((512,512),Image.Resampling.LANCZOS).save('icon.png')"
           npx tauri icon icon.png
       - run: npm run tauri -- build
