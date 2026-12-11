@@ -37,7 +37,7 @@ jobs:
       - name: Generate application icon
         shell: pwsh
         run: |
-          npx --yes --package=@resvg/resvg-js-cli resvg public/yvz-icon.svg icon.png
+          python -c "from PIL import Image; Image.open('public/yvztools_logo.png').convert('RGBA').resize((512,512),Image.Resampling.LANCZOS).save('icon.png')"
           npx tauri icon icon.png
       - run: npm run tauri -- build
       - uses: actions/upload-artifact@v4
