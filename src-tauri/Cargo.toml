@@ -1,6 +1,6 @@
 [package]
 name = "yvztools-desktop"
-version = "10.9.0"
+version = "11.0.0"
 edition = "2021"
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

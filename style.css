@@ -8,3 +8,5 @@ body.booting{overflow:hidden}#splash>img{display:block;margin:0 auto 16px;object
 body.monochrome .primary{background:#fff;color:#080808;text-shadow:none}body.monochrome .primary kbd{background:#111;color:white}body.monochrome button:not(.primary){background:#080808;color:#fff;border-color:#ffffff55}body.monochrome #cards button{background-color:#111;color:white}
 
 #shotGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:12px}#shotGrid>div{min-width:0;background:#0005;border:1px solid #fff3;border-radius:10px;padding:7px}#shotGrid img{width:100%;height:100px;object-fit:contain}#shotGrid button{width:100%;padding:6px}#question{min-height:85px}
+
+#splash{background:#10090e;overflow:hidden;isolation:isolate}#splash::before{content:'';position:absolute;inset:-12%;z-index:-1;background-image:var(--splash-wall);background-size:cover;background-position:center;animation:themePan 1.6s ease-out both}#splash>*{position:relative}@keyframes themePan{from{transform:scale(1.12) translate(-3%,2%)}to{transform:scale(1.02) translate(3%,-2%)}}@media(prefers-reduced-motion:reduce){#splash::before{animation:none}}
