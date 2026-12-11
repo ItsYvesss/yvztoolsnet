@@ -33,7 +33,7 @@ jobs:
           python -m pip install pillow
           python generate_brand_assets.py
           Copy-Item assets/astroworld_background.png public/themes/astroworld_background.png
-          if (Test-Path assets/iammusic.png) { Copy-Item assets/iammusic.png public/themes/iammusic.png -Force }
+          if (Test-Path assets/iamusic.png) { Copy-Item assets/iamusic.png public/themes/iammusic.png -Force }
       - run: npm install
       - name: Generate application icon
         shell: pwsh
