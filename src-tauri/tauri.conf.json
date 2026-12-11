@@ -1,6 +1,6 @@
 {
   "productName": "YVZTOOLS",
-  "version": "10.8.0",
+  "version": "10.9.0",
   "identifier": "com.yvztools.desktop",
   "build": {
     "beforeDevCommand": "npm run dev -- --port 1420 --strictPort",
