@@ -2,3 +2,5 @@
 #aiProgress{margin:8px 0}#aiProgress progress,#updateMeter{width:100%;height:8px;accent-color:var(--accent)}#aiProgress[hidden]{display:none}
 
 #answerPanel{border:1px solid var(--accent);border-radius:12px;padding:12px;margin:8px 0;background:rgba(0,0,0,.55);flex-shrink:0}#finalAnswer{font-size:1.35rem;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}#answerPanel[hidden]{display:none}
+
+body.booting{overflow:hidden}#splash>img{display:block;margin:0 auto 16px;object-fit:contain}#splash>*{animation:splashIn .45s ease-out both}@keyframes splashIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}#platform button{margin:8px 5px 0 0}#platform select{min-width:48%}
